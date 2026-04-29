@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タイマー</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      background: #16213e;
+      padding: 48px 64px;
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    h1 { font-size: 1.2rem; letter-spacing: 4px; color: #a0a0c0; margin-bottom: 32px; }
+
+    .display {
+      font-size: 5rem;
+      font-weight: 200;
+      letter-spacing: 4px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 32px;
+      color: #e0e0ff;
+      transition: color 0.3s;
+    }
+
+    .display.running { color: #7eb8f7; }
+    .display.finished { color: #f77e7e; }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .input-group label { font-size: 0.75rem; color: #8080a0; letter-spacing: 2px; }
+
+    .input-group input {
+      width: 72px;
+      padding: 8px;
+      font-size: 1.5rem;
+      text-align: center;
+      background: #0f3460;
+      border: 2px solid #334;
+      border-radius: 8px;
+      color: #eee;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus { border-color: #7eb8f7; }
+
+    .buttons { display: flex; gap: 12px; justify-content: center; }
+
+    button {
+      padding: 12px 28px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    #btnStart { background: #7eb8f7; color: #1a1a2e; }
+    #btnPause { background: #f7c97e; color: #1a1a2e; }
+    #btnReset { background: #334; color: #ccc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>TIMER</h1>
+    <div class="display" id="display">00:00:00</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>時間</label>
+        <input type="number" id="inputH" min="0" max="23" value="0" placeholder="0">
+      </div>
+      <div class="input-group">
+        <label>分</label>
+        <input type="number" id="inputM" min="0" max="59" value="5" placeholder="0">
+      </div>
+      <div class="input-group">
+        <label>秒</label>
+        <input type="number" id="inputS" min="0" max="59" value="0" placeholder="0">
+      </div>
+    </div>
+    <div class="buttons">
+      <button id="btnStart" onclick="start()">スタート</button>
+      <button id="btnPause" onclick="pause()" disabled>一時停止</button>
+      <button id="btnReset" onclick="reset()">リセット</button>
+    </div>
+  </div>
+
+  <script>
+    let remaining = 0;
+    let interval = null;
+
+    function getInputSeconds() {
+      const h = parseInt(document.getElementById('inputH').value) || 0;
+      const m = parseInt(document.getElementById('inputM').value) || 0;
+      const s = parseInt(document.getElementById('inputS').value) || 0;
+      return h * 3600 + m * 60 + s;
+    }
+
+    function format(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function updateDisplay(state) {
+      const el = document.getElementById('display');
+      el.textContent = format(remaining);
+      el.className = 'display ' + (state || '');
+    }
+
+    function start() {
+      if (interval) return;
+      if (remaining === 0) {
+        remaining = getInputSeconds();
+        if (remaining === 0) return;
+      }
+      document.getElementById('btnStart').disabled = true;
+      document.getElementById('btnPause').disabled = false;
+      setInputsDisabled(true);
+      interval = setInterval(tick, 1000);
+      updateDisplay('running');
+    }
+
+    function tick() {
+      remaining--;
+      if (remaining <= 0) {
+        remaining = 0;
+        clearInterval(interval);
+        interval = null;
+        updateDisplay('finished');
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnPause').disabled = true;
+        setInputsDisabled(false);
+        new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAA...").play().catch(()=>{});
+        alert('タイマー終了！');
+      } else {
+        updateDisplay('running');
+      }
+    }
+
+    function pause() {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnPause').disabled = true;
+        updateDisplay('');
+      }
+    }
+
+    function reset() {
+      clearInterval(interval);
+      interval = null;
+      remaining = 0;
+      updateDisplay('');
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnPause').disabled = true;
+      setInputsDisabled(false);
+    }
+
+    function setInputsDisabled(flag) {
+      ['inputH','inputM','inputS'].forEach(id => {
+        document.getElementById(id).disabled = flag;
+      });
+    }
+  </script>
+</body>
+</html>
