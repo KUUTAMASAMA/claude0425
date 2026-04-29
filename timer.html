@@ -40,6 +40,24 @@
     .display.running { color: #7eb8f7; }
     .display.finished { color: #f77e7e; }
 
+    #finishMsg {
+      display: none;
+      margin-top: 20px;
+      padding: 12px 24px;
+      background: #f77e7e;
+      color: #1a1a2e;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .input-row {
       display: flex;
       gap: 12px;
@@ -115,6 +133,7 @@
       <button id="btnPause" onclick="pause()" disabled>一時停止</button>
       <button id="btnReset" onclick="reset()">リセット</button>
     </div>
+    <div id="finishMsg">タイマー終了！</div>
   </div>
 
   <script>
@@ -154,6 +173,28 @@
       updateDisplay('running');
     }
 
+    function beep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.3, 0.6].forEach(offset => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.4, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.25);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.25);
+      });
+    }
+
+    function showFinishMessage() {
+      const el = document.getElementById('finishMsg');
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
     function tick() {
       remaining--;
       if (remaining <= 0) {
@@ -164,8 +205,8 @@
         document.getElementById('btnStart').disabled = false;
         document.getElementById('btnPause').disabled = true;
         setInputsDisabled(false);
-        new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAA...").play().catch(()=>{});
-        alert('タイマー終了！');
+        beep();
+        showFinishMessage();
       } else {
         updateDisplay('running');
       }
